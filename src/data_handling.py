@@ -3,6 +3,10 @@ from src import config
 from pathlib import Path
 from pprint import pprint
 import pickle
+import pygame
+import time
+import threading
+import pydub
 
 def generate_playlist(conn: sqlite3.Connection, song_id: int, similarity_score: int) -> list[tuple[tuple, float]]:
     cur = conn.cursor()
@@ -14,10 +18,10 @@ def generate_playlist(conn: sqlite3.Connection, song_id: int, similarity_score: 
         raise ValueError('invalid song id')
 
     starting_mixture = pickle.loads(starting_song[4])
-    baseline_score = max(starting_mixture.score_samples(starting_mixture.means_))
+    baseline_score = sum(sorted(starting_mixture.score_samples(starting_mixture.means_), reverse=True)[:3]) / 3
 
     all_songs = cur.execute(
-        """select * from tracks where id != ?""", (song_id,)
+        """select * from tracks"""
     ).fetchall()
     playlist = []
     not_in_playlist = []
@@ -35,6 +39,16 @@ def generate_playlist(conn: sqlite3.Connection, song_id: int, similarity_score: 
 
     return playlist, not_in_playlist
 
+def play_song(song_path: str) -> None:
+    file = Path(config.PROCESSED_AUDIO_DIR) / song_path
+
+    pygame.init()
+    pygame.mixer.music.load(file)
+
+    pygame.mixer.music.play()
+    print(f'Now playing {song_path}')
+    time.sleep(10)
+
 
 
 
@@ -42,7 +56,11 @@ def generate_playlist(conn: sqlite3.Connection, song_id: int, similarity_score: 
 
 if __name__ == '__main__':
     conn = sqlite3.connect(Path(__file__).parent.parent / 'sen.db')
-    playlist, not_in_playlist = generate_playlist(conn, 1, -150)
+    playlist, not_in_playlist = generate_playlist(conn, 22, -120)
     pprint(playlist)
-    print()
+    print('\n\n')
     pprint(not_in_playlist)
+    tid = threading.Thread(target=play_song, args=(playlist[3][0][4],))
+    tid.start()
+    print("will this be reached?")
+    tid.join()

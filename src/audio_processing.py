@@ -18,18 +18,12 @@ def get_audio_metadata(file_path: str | Path) -> dict:
     file_path = Path(file_path)
     audio_format = File(file_path)
 
-    if file_path.suffix not in ('.m4a', '.mp3', '.wav'):
-        raise ValueError(f"Unacceptable file type.\nShould be: .m4a, .mp3, .wav\nWas {audio_format}")
+    if file_path.suffix not in ('.mp3', '.wav'):
+        raise ValueError(f"Unacceptable file type.\nShould be: .mp3, .wav\nWas {audio_format}")
 
     # Tag key mappings per format
     tag_map = {
-        # M4A / MP4 tags
-        "\xa9nam": "title",
-        "\xa9ART": "artist",
-        "\xa9alb": "album",
-        "\xa9day": "year",
-        "\xa9gen": "genre",
-        "trkn":    "track_number",
+
         # MP3 / ID3 tags
         "TIT2": "title",
         "TPE1": "artist",
