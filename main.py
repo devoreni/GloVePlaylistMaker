@@ -1,6 +1,6 @@
 import os
 import sqlite3
-from src import validate_db, audio_processing, config
+from src import validate_db, audio_processing, config, data_handling
 from pathlib import Path
 
 def main() -> None:
@@ -10,7 +10,8 @@ def main() -> None:
             print(f'Processing {os.path.basename(audio_file)}')
             result = audio_processing.process_audio(audio_file, conn)
             print(result[1])
-    return None
+
+    data_handling.start_playlist(26, -170, verbose=True)
 
 
 if __name__ == "__main__":
