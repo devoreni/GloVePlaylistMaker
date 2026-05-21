@@ -18,8 +18,8 @@ def get_audio_metadata(file_path: str | Path) -> dict:
     file_path = Path(file_path)
     audio_format = File(file_path)
 
-    if file_path.suffix not in ('.mp3', '.wav'):
-        raise ValueError(f"Unacceptable file type.\nShould be: .mp3, .wav\nWas {audio_format}")
+    if file_path.suffix != '.mp3':
+        raise ValueError(f"Unacceptable file type.\nShould be: .mp3\nWas {audio_format}")
 
     # Tag key mappings per format
     tag_map = {
