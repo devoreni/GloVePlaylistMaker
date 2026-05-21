@@ -73,6 +73,11 @@ def play_song(song_path: str, verbose:bool = False) -> None:
         is_song_over = not playback_event.wait(song_length - elapsed_time)
         if is_song_over:
             pygame.mixer.music.stop()
+            with event_lock:
+                if verbose:
+                    print('Song Done, exiting play_song()')
+                playlist_code = 1
+            playlist_event.set()
             break
 
         if playback_code == 1:
@@ -89,17 +94,26 @@ def play_song(song_path: str, verbose:bool = False) -> None:
                 is_playing = True
         elif playback_code == 2:
             pygame.mixer.music.stop()
+            with event_lock:
+                if verbose:
+                    print('Song Done, exiting play_song()')
+                playlist_code = 1
+            playback_event.clear()
+            playlist_event.set()
+            break
+        elif playback_code == 3:
+            pygame.mixer.music.stop()
+            with event_lock:
+                playlist_code = 2
+            playback_event.clear()
+            playlist_event.set()
             break
 
         with event_lock:
             playback_code = 0
         playback_event.clear()
 
-    with event_lock:
-        if verbose:
-            print('Song Done, exiting play_song()')
-        playlist_code = 1
-    playlist_event.set()
+
     return None
 
 def pause_or_play():
@@ -112,6 +126,12 @@ def skip_song():
     global playback_code
     with event_lock:
         playback_code = 2
+    playback_event.set()
+
+def stop_playback():
+    global playback_code
+    with event_lock:
+        playback_code = 3
     playback_event.set()
 
 def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, verbose: bool = False):
@@ -148,7 +168,6 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, ver
             tid.join()
             playlist_code = 0
         elif playlist_code == 2:
-            skip_song()
             tid.join()
             playlist_code = 0
             break

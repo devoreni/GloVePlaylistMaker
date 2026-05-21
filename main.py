@@ -1,5 +1,8 @@
 import os
 import sqlite3
+import time
+import threading
+
 from src import validate_db, audio_processing, config, data_handling
 from pathlib import Path
 
@@ -11,7 +14,13 @@ def main() -> None:
             result = audio_processing.process_audio(audio_file, conn)
             print(result[1])
 
-    data_handling.start_playlist(26, -170, verbose=True)
+    song = threading.Thread(target=data_handling.start_playlist, args=(14, -170), kwargs={'verbose': True})
+    song.start()
+    time.sleep(15)
+    data_handling.pause_or_play()
+    time.sleep(5)
+    data_handling.stop_playback()
+    song.join()
 
 
 if __name__ == "__main__":
