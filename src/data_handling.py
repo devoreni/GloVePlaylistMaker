@@ -1,4 +1,5 @@
 import copy
+import os
 import random
 import sqlite3
 from src import config
@@ -82,11 +83,11 @@ def play_song(song_path: str, verbose:bool = False) -> None:
     :param verbose: prints additional info while the function runs
     :return:
     """
+    playback_event.clear()
     global playback_code
     global playlist_code
     file = Path(config.PROCESSED_AUDIO_DIR) / song_path
 
-    pygame.init()
     pygame.mixer.music.load(file)
     song_length = MP3(file).info.length
     elapsed_time = 0
@@ -128,6 +129,8 @@ def play_song(song_path: str, verbose:bool = False) -> None:
             if verbose:
                 print('Song Done, exiting play_song()')
             playback_event.clear()
+            with event_lock:
+                playback_code = 0
             break
 
         # Reset the playback code and clear the event
@@ -169,7 +172,7 @@ def play_previous():
     playback_event.set()
     playlist_event.set()
 
-def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, verbose: bool = False):
+def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shuffle = False, verbose: bool = False):
     """
     Connect to the database and store the result as the global playlist list. Deep copy the elements into unplayed_songs
     global playlist will remain unchanged until the next generate_playlist call. unplayed_songs will have songs swapped into and out of
@@ -184,13 +187,19 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, ver
     :param song_id: The primary key of the song in sen.db
     :param log_likelihood: the 'similarity' score (negative)
     :param replay_time: How long until a song can be replayed
+    :param shuffle: shuffle or sequential song plays
     :param verbose: print additional info while the function runs
     :return:
     """
+    # Initialization steps
     global playlist_code
     global playlist
     conn = sqlite3.connect(Path(__file__).parent.parent / 'sen.db')
     playlist = generate_playlist(conn, song_id, log_likelihood, verbose=verbose)
+    if not playlist:
+        print("No songs passed similarity check")
+        return None
+    pygame.init()
     unplayed_songs = copy.deepcopy(playlist)
     played_songs = []
     song_times = []
@@ -199,38 +208,49 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, ver
     replay_time *= 60
 
     # Queue the first song (done outside the loop so replay functionality works properly)
-    current_song = unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1))
+    current_song = unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)
     if verbose:
         print(f'Now playing {current_song[0][1]}\n')
 
-    # If enough time has passed, songs can be replayed
-    if sum(song_times) + MP3(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]).info.length >= replay_time:
-        unplayed_songs.append(played_songs.pop(0))
-    played_songs.append(current_song)
-
     while True:
+        # Possible edge case, receiving an event while processing missing file
+        playlist_event.clear()
         if verbose:
             pprint(unplayed_songs)
             print()
-        if not unplayed_songs:
-            unplayed_songs = played_songs
-            played_songs = []
 
-        tid = threading.Thread(target=play_song, args=(current_song[0][4],), kwargs={'verbose': verbose})
-        tid.start()
+        if os.path.exists(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]):
+            # If the song path is correct continue as normal
+            tid = threading.Thread(target=play_song, args=(current_song[0][4],), kwargs={'verbose': verbose})
+            tid.start()
 
-        playlist_event.wait()
-        playlist_event.clear()
-        tid.join()
+            playlist_event.wait()
+            playlist_event.clear()
+            tid.join()
+        else:
+            # Something went wrong finding the song
+            if verbose:
+                print(f'issue finding {current_song[0][1]} and location {current_song[0][4]}')
+            with event_lock:
+                playlist_code = 1
         if playlist_code == 1:
             # The song was skipped or ended naturally, queue next song
             playlist_code = 0
-            current_song = unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1))
+            played_songs.append(current_song)
+            song_times.append(MP3(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]).info.length)
+
+            # If there is nothing left in the playlist, add all the songs back in
+            if not unplayed_songs:
+                unplayed_songs = played_songs
+                played_songs = []
+                song_times = []
+            current_song = unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)
+
             if verbose:
                 print(f'Now playing {current_song[0][1]}\n')
-            if sum(song_times) + MP3(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]).info.length >= replay_time:
+            if sum(song_times) + MP3(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]).info.length >= replay_time and played_songs:
                 unplayed_songs.append(played_songs.pop(0))
-            played_songs.append(current_song)
+                song_times.pop(0)
         elif playlist_code == 2:
             # The playlist is terminating
             playlist_code = 0
@@ -241,22 +261,13 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, ver
             if played_songs:
                 unplayed_songs.append(current_song)
                 current_song = played_songs.pop(-1)
+                song_times.pop(-1)
             pass
 
+    conn.close()
     return None
 
 
 if __name__ == '__main__':
     pass
-    """
-    # global playback_code
 
-    conn = sqlite3.connect(Path(__file__).parent.parent / 'sen.db')
-    playlist, not_in_playlist = generate_playlist(conn, 24, -120, extended=True)
-    pprint(playlist)
-    print('\n\n')
-    pprint(not_in_playlist)
-    tid = threading.Thread(target=play_song, args=(playlist[0][0][4],))
-    tid.start()
-
-    tid.join()"""

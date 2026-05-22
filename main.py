@@ -14,12 +14,26 @@ def main() -> None:
             result = audio_processing.process_audio(audio_file, conn)
             print(result[1])
 
-    song = threading.Thread(target=data_handling.start_playlist, args=(14, -170), kwargs={'verbose': True})
+    song = threading.Thread(target=data_handling.start_playlist, args=(11, -170), kwargs={'shuffle': False, 'verbose': True})
     song.start()
-    time.sleep(15)
-    data_handling.pause_or_play()
+
+    # Example uses of commands
+    time.sleep(5) # Let song play for 5 seconds
+    data_handling.pause_or_play() # pause song
+    time.sleep(5) # check that pause doesn't run down time
+    data_handling.pause_or_play() # play song
     time.sleep(5)
-    data_handling.stop_playback()
+    data_handling.skip_song() #next song
+    time.sleep(5)
+    data_handling.skip_song() #next song
+    time.sleep(5)
+    data_handling.play_previous() # play previous
+    time.sleep(5) # play previous
+    data_handling.play_previous() #play first song
+    time.sleep(5)
+    data_handling.play_previous() # play first song
+    time.sleep(5)
+    data_handling.stop_playback() #stop entirely
     song.join()
 
 
