@@ -2,7 +2,6 @@ import os
 import sqlite3
 import time
 import threading
-
 from src import validate_db, audio_processing, config, data_handling
 from pathlib import Path
 
@@ -20,7 +19,7 @@ def main() -> None:
     # Example uses of commands
     time.sleep(5) # Let song play for 5 seconds
     data_handling.pause_or_play() # pause song
-    time.sleep(5) # check that pause doesn't run down time
+    time.sleep(5)
     data_handling.pause_or_play() # play song
     time.sleep(5)
     data_handling.skip_song() #next song
@@ -28,8 +27,8 @@ def main() -> None:
     data_handling.skip_song() #next song
     time.sleep(5)
     data_handling.play_previous() # play previous
-    time.sleep(5) # play previous
-    data_handling.play_previous() #play first song
+    time.sleep(5)
+    data_handling.play_previous() # play first song
     time.sleep(5)
     data_handling.play_previous() # play first song
     time.sleep(5)
