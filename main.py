@@ -1,7 +1,7 @@
 """
 main.py — MP3 Player GUI (replaces original main.py)
 
-Requires additions to src/data_handling.py — see comments at bottom of file.
+Requires additions to src/playlist_funcs.py — see comments at bottom of file.
 
 Dependencies (add with uv):
     uv add PyQt6
@@ -27,7 +27,7 @@ from PyQt6.QtGui import QPainter, QColor, QFont, QPen
 import pygame
 from mutagen.mp3 import MP3
 
-from src import validate_db, audio_processing, config, data_handling
+from src import validate_db, audio_processing, config, playlist_funcs
 
 
 # ---------------------------------------------------------------------------
@@ -195,7 +195,7 @@ class MP3PlayerWindow(QMainWindow):
         self.btn_prev = QPushButton("◀◀◀")
         self.btn_prev.setFixedSize(90, 42)
         self.btn_prev.setStyleSheet(_RECT_BTN_STYLE)
-        self.btn_prev.clicked.connect(data_handling.play_previous)
+        self.btn_prev.clicked.connect(playlist_funcs.play_previous)
         btn_row.addWidget(self.btn_prev)
 
         btn_row.addSpacing(16)
@@ -204,7 +204,7 @@ class MP3PlayerWindow(QMainWindow):
         self.btn_play_pause = QPushButton("⏸")
         self.btn_play_pause.setFixedSize(76, 76)
         self.btn_play_pause.setStyleSheet(_CIRCLE_BTN_STYLE)
-        self.btn_play_pause.clicked.connect(data_handling.pause_or_play)
+        self.btn_play_pause.clicked.connect(playlist_funcs.pause_or_play)
         btn_row.addWidget(self.btn_play_pause)
 
         btn_row.addSpacing(16)
@@ -213,7 +213,7 @@ class MP3PlayerWindow(QMainWindow):
         self.btn_next = QPushButton("▶▶▶")
         self.btn_next.setFixedSize(90, 42)
         self.btn_next.setStyleSheet(_RECT_BTN_STYLE)
-        self.btn_next.clicked.connect(data_handling.skip_song)
+        self.btn_next.clicked.connect(playlist_funcs.skip_song)
         btn_row.addWidget(self.btn_next)
 
         btn_row.addStretch()
@@ -487,14 +487,14 @@ class MP3PlayerWindow(QMainWindow):
 
         # Stop any currently running playlist thread
         if self._playlist_thread and self._playlist_thread.is_alive():
-            data_handling.stop_playback()
+            playlist_funcs.stop_playback()
             self._playlist_thread.join(timeout=3)
 
         similarity = self.spn_similarity.value()     # raw value from box (any negative int)
         shuffle    = self.chk_shuffle.isChecked()
 
         self._playlist_thread = threading.Thread(
-            target=data_handling.start_playlist,
+            target=playlist_funcs.start_playlist,
             args=(self._selected_song_id, similarity),
             kwargs={"shuffle": shuffle},
             daemon=True,
@@ -519,8 +519,8 @@ class MP3PlayerWindow(QMainWindow):
         )
 
     def _check_current_song(self) -> None:
-        """Detect when data_handling has moved to a new song and update the label."""
-        info = getattr(data_handling, "current_song_info", None)
+        """Detect when playlist_funcs has moved to a new song and update the label."""
+        info = getattr(playlist_funcs, "current_song_info", None)
         if info and info != self._last_song_info:
             self._last_song_info = info
             title, artist, length = info
@@ -529,8 +529,8 @@ class MP3PlayerWindow(QMainWindow):
             self.progress_bar.set_progress(0.0)
 
     def _refresh_playlist_panel(self) -> None:
-        """Repopulate the right-hand playlist panel from data_handling.playlist."""
-        playlist = data_handling.playlist   # list[((id, title, artist, album, path), score)]
+        """Repopulate the right-hand playlist panel from playlist_funcs.playlist."""
+        playlist = playlist_funcs.playlist   # list[((id, title, artist, album, path), score)]
         self.tbl_playlist.setRowCount(0)
         for song_tuple, score in playlist:
             _id, title, artist, _album, _path = song_tuple
@@ -559,7 +559,7 @@ class MP3PlayerWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         if self._playlist_thread and self._playlist_thread.is_alive():
-            data_handling.stop_playback()
+            playlist_funcs.stop_playback()
         if self._conn:
             self._conn.close()
         event.accept()
