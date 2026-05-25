@@ -22,6 +22,7 @@ playlist_code = 0
 
 # All songs currently in the playlist for display in the gui
 playlist = []
+current_song_info = None  # (title, artist, length_seconds)
 
 
 def generate_playlist(conn: sqlite3.Connection, song_id: int, similarity_score: int, verbose:bool = False) -> list[tuple[tuple, float]]:
@@ -172,6 +173,16 @@ def play_previous():
     playback_event.set()
     playlist_event.set()
 
+
+def _update_current_song_info(song_tuple) -> None:
+    global current_song_info
+    _id, title, artist, _album, path = song_tuple
+    try:
+        length = MP3(Path(config.PROCESSED_AUDIO_DIR) / path).info.length
+    except FileNotFoundError:
+        length = 0.0
+    current_song_info = (title, artist, length)
+
 def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shuffle = False, verbose: bool = False):
     """
     Connect to the database and store the result as the global playlist list. Deep copy the elements into unplayed_songs
@@ -209,6 +220,7 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
 
     # Queue the first song (done outside the loop so replay functionality works properly)
     current_song = unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)
+    _update_current_song_info(current_song[0])
     if verbose:
         print(f'Now playing {current_song[0][1]}\n')
 
@@ -245,6 +257,7 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
                 played_songs = []
                 song_times = []
             current_song = unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)
+            _update_current_song_info(current_song[0])
 
             if verbose:
                 print(f'Now playing {current_song[0][1]}\n')
@@ -261,6 +274,7 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
             if played_songs:
                 unplayed_songs.append(current_song)
                 current_song = played_songs.pop(-1)
+                _update_current_song_info(current_song[0])
                 song_times.pop(-1)
             pass
 
