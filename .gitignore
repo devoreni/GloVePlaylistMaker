@@ -9,5 +9,7 @@
 /unprocessed/*.m4a
 /unprocessed/*.wav
 
+/out/*
+
 sen.db
 temp.py

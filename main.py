@@ -1,14 +1,3 @@
-"""
-main.py — MP3 Player GUI (replaces original main.py)
-
-Requires additions to src/playlist_funcs.py — see comments at bottom of file.
-
-Dependencies (add with uv):
-    uv add PyQt6
-    uv add pygame
-    uv add mutagen
-"""
-
 import os
 import sys
 import sqlite3
@@ -27,7 +16,7 @@ from PyQt6.QtGui import QPainter, QColor, QFont, QPen
 import pygame
 from mutagen.mp3 import MP3
 
-from src import validate_db, audio_processing, config, playlist_funcs
+from src import validate_db, audio_processing, config, playlist_funcs, operations
 
 
 # ---------------------------------------------------------------------------
@@ -105,7 +94,7 @@ class MP3PlayerWindow(QMainWindow):
         """Open the database, process any new audio files, populate song list."""
         db_path = Path(__file__).parent / "sen.db"
         self._conn = validate_db.get_connection(db_path)
-
+        operations.check_unprocessed()
         for audio_file in config.UNPROCESSED_AUDIO_DIR.iterdir():
             if audio_file.is_file() and audio_file.suffix == ".mp3":
                 print(f"Processing {os.path.basename(audio_file)}")
@@ -469,6 +458,9 @@ class MP3PlayerWindow(QMainWindow):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if ans == QMessageBox.StandardButton.Yes:
+            row = self._conn.execute("SELECT path FROM tracks WHERE id = ?", (song_id,)).fetchone()
+            if row:
+                operations.move_song_out(row[0])
             self._conn.execute("DELETE FROM tracks WHERE id = ?", (song_id,))
             self._conn.commit()
             self._reload_songs()
