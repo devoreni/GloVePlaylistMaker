@@ -480,6 +480,18 @@ class MP3PlayerWindow(QMainWindow):
         self.lbl_selected.setText(f"Selected Track: {title}, by {artist}")
 
     def _delete_song(self, song_id: int) -> None:
+        """
+        Check if the current song id matches the song being deleted, if so, do not delete
+        Open confirmation window
+        Attempt to move song to the out dir then delete from database
+        """
+        current_info = playlist_funcs.current_song_info
+        if current_info is not None and song_id == current_info[0]:
+            QMessageBox.warning(
+                self, "Cannot Delete",
+                "This song is currently playing. Skip it or stop playback before deleting"
+            )
+            return
         ans = QMessageBox.question(
             self, "Delete Song",
             "Permanently delete this song from the database?",
@@ -492,6 +504,12 @@ class MP3PlayerWindow(QMainWindow):
             self._conn.execute("DELETE FROM tracks WHERE id = ?", (song_id,))
             self._conn.commit()
             self._reload_songs()
+            if self._selected_song_id == song_id:
+                self._selected_song_id = None
+                self._selected_title = ""
+                self._selected_artist = ""
+                self.lbl_selected.setText("Selected Track: —")
+
 
     # ------------------------------------------------------------------ #
     #  Playback control                                                    #
@@ -543,7 +561,7 @@ class MP3PlayerWindow(QMainWindow):
         info = getattr(playlist_funcs, "current_song_info", None)
         if info and info != self._last_song_info:
             self._last_song_info = info
-            title, artist, length = info
+            _id, title, artist, length = info
             self.lbl_now_playing.setText(f"Currently Playing: {title}, by {artist}")
             self._song_length = length
             self.progress_bar.set_progress(0.0)

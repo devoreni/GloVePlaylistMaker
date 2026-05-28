@@ -22,7 +22,7 @@ playlist_code = 0
 
 # All songs currently in the playlist for display in the gui
 playlist = []
-current_song_info = None  # (title, artist, length_seconds)
+current_song_info = None  # (_id, title, artist, length_seconds)
 
 
 def generate_playlist(conn: sqlite3.Connection, song_id: int, similarity_score: int, verbose:bool = False) -> list[tuple[tuple, float]]:
@@ -181,7 +181,7 @@ def _update_current_song_info(song_tuple) -> None:
         length = MP3(Path(config.PROCESSED_AUDIO_DIR) / path).info.length
     except FileNotFoundError:
         length = 0.0
-    current_song_info = (title, artist, length)
+    current_song_info = (_id, title, artist, length)
 
 def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shuffle = False, verbose: bool = False):
     """
