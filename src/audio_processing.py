@@ -4,8 +4,6 @@ import os
 from mutagen import File
 import torch
 import torchaudio.transforms as T
-import matplotlib
-matplotlib.use('QtAgg')
 import numpy as np
 from pydub import AudioSegment
 from src import config
@@ -100,7 +98,7 @@ def process_audio(path: str | Path, conn: sqlite3.Connection) -> tuple[bool, str
     track = cur.execute(f"""Select * from tracks where gmm = ?""", (serialized_gm,)).fetchone()
     if track:
         os.remove(path)
-        return False, f"Track already Exists as {track[5]} [{track[2]}, {track[3]}, {track[4]}"
+        return False, f"Track already Exists as {track[5]} [{track[2]}, {track[3]}, GMM"
 
     new_path = Path(config.PROCESSED_AUDIO_DIR) / os.path.basename(path)
     if os.path.exists(new_path):

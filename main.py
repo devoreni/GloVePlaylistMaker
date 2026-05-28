@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView, QLineEdit,
     QMessageBox, QSizePolicy, QAbstractItemView,
 )
-from PyQt6.QtCore import Qt, QTimer, QSize
+from PyQt6.QtCore import Qt, QTimer, QSize, pyqtSignal
 from PyQt6.QtGui import QPainter, QColor, QFont, QPen
 
 import pygame
@@ -67,6 +67,7 @@ class SongProgressBar(QWidget):
 # ---------------------------------------------------------------------------
 
 class MP3PlayerWindow(QMainWindow):
+    _processing_update = pyqtSignal(str)
 
     def __init__(self):
         super().__init__()
@@ -94,13 +95,36 @@ class MP3PlayerWindow(QMainWindow):
         """Open the database, process any new audio files, populate song list."""
         db_path = Path(__file__).parent / "sen.db"
         self._conn = validate_db.get_connection(db_path)
-        operations.check_unprocessed()
-        for audio_file in config.UNPROCESSED_AUDIO_DIR.iterdir():
-            if audio_file.is_file() and audio_file.suffix == ".mp3":
-                print(f"Processing {os.path.basename(audio_file)}")
-                result = audio_processing.process_audio(audio_file, self._conn)
-                print(result[1])
+        self._reload_songs()
 
+        self.lbl_status.setText("Checking for new files to process…")
+
+        self._processing_update.connect(self._on_processing_update)
+        t = threading.Thread(target=self._process_audio_files, daemon=True)
+        t.start()
+
+    def _process_audio_files(self):
+        """Runs in a background thread. Emits a signal after each file."""
+        operations.check_unprocessed()
+        thread_conn = sqlite3.connect(Path(__file__).parent / "sen.db")
+        found_any = False
+        try:
+            for audio_file in config.UNPROCESSED_AUDIO_DIR.iterdir():
+                if audio_file.is_file() and audio_file.suffix == ".mp3":
+                    found_any = True
+                    result = audio_processing.process_audio(audio_file, thread_conn)
+                    self._processing_update.emit(result[1])  # thread-safe
+            if not found_any:
+                self._processing_update.emit("")
+        finally:
+            thread_conn.close()
+
+    def _on_processing_update(self, message: str) -> None:
+        """Slot — always called on the main thread by Qt's signal machinery."""
+        if message:
+            self.lbl_status.setText(message)
+        else:
+            self.lbl_status.setText("")
         self._reload_songs()
 
     def _start_timers(self) -> None:
@@ -340,6 +364,10 @@ class MP3PlayerWindow(QMainWindow):
         layout = QVBoxLayout(frame)
         layout.setContentsMargins(6, 6, 6, 6)
         layout.setSpacing(4)
+
+        self.lbl_status = QLabel("")
+        self.lbl_status.setStyleSheet("color: #888; font-style: italic; font-size: 8pt;")
+        layout.addWidget(self.lbl_status)
 
         # Filter header row — mirrors the four columns of the table below
         header_row = QHBoxLayout()
