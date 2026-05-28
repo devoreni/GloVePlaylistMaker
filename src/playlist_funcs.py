@@ -219,44 +219,61 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
     replay_time *= 60
 
     # Queue the first song (done outside the loop so replay functionality works properly)
-    current_song = unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)
+    # Pop songs off that don't exist until you find one that does
+    while not (Path(config.PROCESSED_AUDIO_DIR) / (check_song := (
+                unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)))[0][4]
+                ).exists():
+        print('Bad')
+        pass
+    current_song = check_song
     _update_current_song_info(current_song[0])
     if verbose:
         print(f'Now playing {current_song[0][1]}\n')
 
     while True:
-        # Possible edge case, receiving an event while processing missing file
         playlist_event.clear()
         if verbose:
             pprint(unplayed_songs)
             print()
 
-        if os.path.exists(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]):
-            # If the song path is correct continue as normal
-            tid = threading.Thread(target=play_song, args=(current_song[0][4],), kwargs={'verbose': verbose})
-            tid.start()
 
-            playlist_event.wait()
-            playlist_event.clear()
-            tid.join()
-        else:
-            # Something went wrong finding the song
-            if verbose:
-                print(f'issue finding {current_song[0][1]} and location {current_song[0][4]}')
-            with event_lock:
-                playlist_code = 1
+        # Queue song, guaranteed to be a valid path at this point
+        tid = threading.Thread(target=play_song, args=(current_song[0][4],), kwargs={'verbose': verbose})
+        tid.start()
+
+        playlist_event.wait()
+        playlist_event.clear()
+        tid.join()
+
         if playlist_code == 1:
             # The song was skipped or ended naturally, queue next song
             playlist_code = 0
             played_songs.append(current_song)
             song_times.append(MP3(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]).info.length)
 
-            # If there is nothing left in the playlist, add all the songs back in
-            if not unplayed_songs:
-                unplayed_songs = played_songs
-                played_songs = []
-                song_times = []
-            current_song = unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)
+            # Check the song path exists before setting the current song
+            while True:
+                try:
+                    # Pop off songs trying to find one with a valid path
+                    while not (Path(config.PROCESSED_AUDIO_DIR) / (check_song := (unplayed_songs.pop(
+                                random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)))[0][4]
+                                ).exists():
+                        # not a valid song, try again
+                        pass
+                    # a valid song was found
+                    break
+                except IndexError:
+                    # IndexError, there are no valid songs in unplayed_songs
+                    if played_songs:
+                        # If there is nothing left in unplayed_songs but there are in played_songs, add all the songs back in
+                        unplayed_songs = played_songs
+                        played_songs = []
+                        song_times = []
+                    else:
+                        # There are no valid songs in played or unplayed songs
+                        return None
+
+            current_song = check_song
             _update_current_song_info(current_song[0])
 
             if verbose:
@@ -269,13 +286,22 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
             playlist_code = 0
             break
         elif playlist_code == 3:
-            # The previous song should be played if there was one (otherwise replay the same song)
+            while True:
+                try:
+                    # Pop off songs trying to find one with a valid path
+                    while not (Path(config.PROCESSED_AUDIO_DIR) / (check_song := played_songs.pop())[0][4]).exists():
+                        # not a valid song, try again
+                        pass
+                    # a valid song was found
+                    unplayed_songs.append(current_song)
+                    current_song = check_song
+                    _update_current_song_info(current_song[0])
+                    song_times.pop()
+                    break
+                except IndexError:
+                    # no valid songs, replay last song
+                    break
             playlist_code = 0
-            if played_songs:
-                unplayed_songs.append(current_song)
-                current_song = played_songs.pop(-1)
-                _update_current_song_info(current_song[0])
-                song_times.pop(-1)
             pass
 
     conn.close()
