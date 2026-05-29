@@ -26,3 +26,9 @@ packages = ["src"]
 
 [tool.uv.sources]
 pydub = { git = "https://github.com/devoreni/pydub-escape-fix" }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "pytest-mock>=3.15.1",
+]

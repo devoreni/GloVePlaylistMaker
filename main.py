@@ -93,7 +93,7 @@ class MP3PlayerWindow(QMainWindow):
 
     def _init_db(self) -> None:
         """Open the database, process any new audio files, populate song list."""
-        db_path = Path(__file__).parent / "sen.db"
+        db_path = config.DB
         self._conn = validate_db.get_connection(db_path)
         self._reload_songs()
 
@@ -105,8 +105,7 @@ class MP3PlayerWindow(QMainWindow):
 
     def _process_audio_files(self):
         """Runs in a background thread. Emits a signal after each file."""
-        operations.check_unprocessed()
-        thread_conn = sqlite3.connect(Path(__file__).parent / "sen.db")
+        thread_conn = sqlite3.connect(config.DB)
         found_any = False
         try:
             for audio_file in config.UNPROCESSED_AUDIO_DIR.iterdir():
@@ -684,6 +683,7 @@ def _fmt_time(seconds: float) -> str:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
+    operations.ensure_dirs()
     app = QApplication(sys.argv)
     window = MP3PlayerWindow()
     window.show()

@@ -1,15 +1,9 @@
 .venv
 .idea
 
-/processed/*.mp3
-/processed/*.m4a
-/processed/*.wav
 
 /unprocessed/*.mp3
-/unprocessed/*.m4a
-/unprocessed/*.wav
 
 /out/*
 
-sen.db
 temp.py

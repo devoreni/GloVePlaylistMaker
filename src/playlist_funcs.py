@@ -205,7 +205,7 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
     # Initialization steps
     global playlist_code
     global playlist
-    conn = sqlite3.connect(Path(__file__).parent.parent / 'sen.db')
+    conn = sqlite3.connect(config.DB)
     playlist = generate_playlist(conn, song_id, log_likelihood, verbose=verbose)
     if not playlist:
         print("No songs passed similarity check")

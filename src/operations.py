@@ -10,6 +10,7 @@ def move_song_out(song_path: str) -> bool:
     shutil.move(old_path, config.AUDIO_OUT_DIR / song_path)
     return True
 
-def check_unprocessed():
-    if not config.UNPROCESSED_AUDIO_DIR.exists():
-        config.UNPROCESSED_AUDIO_DIR.mkdir()
+def ensure_dirs():
+    for d in [config.APPDATA, config.UNPROCESSED_AUDIO_DIR, config.PROCESSED_AUDIO_DIR,
+                config.AUDIO_OUT_DIR]:
+        d.mkdir(parents=True, exist_ok=True)
