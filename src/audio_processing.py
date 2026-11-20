@@ -115,7 +115,7 @@ def process_audio(path: str | Path, conn: sqlite3.Connection) -> tuple[bool, str
         cur.execute(f"""
             insert into tracks (title, artist, album, gmm, path)
             values (?, ?, ?, ?, ?)
-        """, (audio_info.get('title', None), audio_info.get('artist', None), audio_info.get('album', None), serialized_gm, str(os.path.basename(new_path))))
+        """, (audio_info.get('title', os.path.splitext(os.path.basename(path))[0]), audio_info.get('artist', ''), audio_info.get('album', None), serialized_gm, str(os.path.basename(new_path))))
         shutil.move(path, new_path)
         conn.commit()
 
