@@ -266,7 +266,7 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
                     # IndexError, there are no valid songs in unplayed_songs
                     if played_songs:
                         # If there is nothing left in unplayed_songs but there are in played_songs, add all the songs back in
-                        unplayed_songs = played_songs
+                        unplayed_songs = played_songs[::-1]
                         played_songs = []
                         song_times = []
                     else:
