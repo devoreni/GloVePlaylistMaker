@@ -262,8 +262,9 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
                         pass
                     # a valid song was found
                     break
-                except IndexError:
+                except (IndexError, ValueError):
                     # IndexError, there are no valid songs in unplayed_songs
+                    # ValueError, unplayed songs is empty
                     if played_songs:
                         # If there is nothing left in unplayed_songs but there are in played_songs, add all the songs back in
                         unplayed_songs = played_songs[::-1]
@@ -278,7 +279,7 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
 
             if verbose:
                 print(f'Now playing {current_song[0][1]}\n')
-            if sum(song_times) + MP3(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]).info.length >= replay_time and played_songs:
+            if shuffle and sum(song_times) + MP3(Path(config.PROCESSED_AUDIO_DIR) / current_song[0][4]).info.length >= replay_time and played_songs:
                 unplayed_songs.append(played_songs.pop(0))
                 song_times.pop(0)
         elif playlist_code == 2:
