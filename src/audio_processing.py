@@ -98,7 +98,7 @@ def process_audio(path: str | Path, conn: sqlite3.Connection) -> tuple[bool, str
     track = cur.execute(f"""Select * from tracks where gmm = ?""", (serialized_gm,)).fetchone()
     if track:
         os.remove(path)
-        return False, f"Track already Exists as {track[5]} [{track[2]}, {track[3]}, GMM"
+        return False, f"Track already Exists as {track[5]} [{track[2]}, {track[3]}]"
 
     new_path = Path(config.PROCESSED_AUDIO_DIR) / os.path.basename(path)
     if os.path.exists(new_path):

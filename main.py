@@ -380,6 +380,7 @@ class MP3PlayerWindow(QMainWindow):
         header_row.addWidget(QLabel("Title:"))
         self.txt_title_filter = QLineEdit()
         self.txt_title_filter.setPlaceholderText("Filter by title…")
+        self.txt_title_filter.setMaxLength(250)
         self.txt_title_filter.textChanged.connect(self._reload_songs)
         header_row.addWidget(self.txt_title_filter, stretch=2)
 
@@ -388,6 +389,7 @@ class MP3PlayerWindow(QMainWindow):
         header_row.addWidget(QLabel("Artist:"))
         self.txt_artist_filter = QLineEdit()
         self.txt_artist_filter.setPlaceholderText("Filter by artist…")
+        self.txt_artist_filter.setMaxLength(250)
         self.txt_artist_filter.textChanged.connect(self._reload_songs)
         header_row.addWidget(self.txt_artist_filter, stretch=1)
 
