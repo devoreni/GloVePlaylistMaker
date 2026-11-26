@@ -11,6 +11,6 @@ def move_song_out(song_path: str) -> bool:
     return True
 
 def ensure_dirs():
-    for d in [config.APPDATA, config.UNPROCESSED_AUDIO_DIR, config.PROCESSED_AUDIO_DIR,
+    for d in [config.DATA, config.UNPROCESSED_AUDIO_DIR, config.PROCESSED_AUDIO_DIR,
                 config.AUDIO_OUT_DIR]:
         d.mkdir(parents=True, exist_ok=True)
