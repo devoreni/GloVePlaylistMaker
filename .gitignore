@@ -1,7 +1,7 @@
 .venv
 .idea
 
-
+/backups/*
 /unprocessed/*.mp3
 /Program Files
 /out/*
