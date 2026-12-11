@@ -15,7 +15,7 @@ def get_current_version(conn: sqlite3.Connection) -> int:
     except sqlite3.OperationalError as e:
         return 0
 
-def get_migration_files() -> list[tuple[int, Path]]:
+def _get_migration_files() -> list[tuple[int, Path]]:
     """
     gets all migration .sql files from the migrations folder, parses them to get the order in which they should be applied,
     then stores them in tuples with a version number and the path. Sorts them before returning them
@@ -32,7 +32,7 @@ def get_migration_files() -> list[tuple[int, Path]]:
     return sorted(migrations)
 
 
-def run_migrations(conn: sqlite3.Connection) -> None:
+def _run_migrations(conn: sqlite3.Connection) -> None:
     """
     Gets the current version of the database from the schema_version table.
     If there are more migration files in the migrations folder, the schema is out of date and the pending migrations
@@ -43,7 +43,7 @@ def run_migrations(conn: sqlite3.Connection) -> None:
     """
     current = get_current_version(conn)
     migrations = [
-        (version, path) for version, path in get_migration_files() if version > current
+        (version, path) for version, path in _get_migration_files() if version > current
     ]
     if not migrations:
         print("Database schema up to date")
@@ -56,11 +56,11 @@ def run_migrations(conn: sqlite3.Connection) -> None:
 
 def get_connection(db_path: str | Path) -> sqlite3.Connection:
     """
-    gets the connection as an argument, then runs the migrations in run_migrations
+    gets the connection as an argument, then runs the migrations in _run_migrations
 
     :param db_path: path to the sqlite database
     :return: returns the connection
     """
     conn = sqlite3.connect(db_path)
-    run_migrations(conn)
+    _run_migrations(conn)
     return conn
