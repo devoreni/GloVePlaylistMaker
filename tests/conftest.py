@@ -1,6 +1,8 @@
 import pytest
+import os
 
 from src import config
+from pathlib import Path
 
 @pytest.fixture(autouse=True)
 def isolated_app_dirs(tmp_path, monkeypatch):
@@ -15,7 +17,7 @@ def isolated_app_dirs(tmp_path, monkeypatch):
 
     assert str(tmp_path) in str(config.DB), f'config.DB is not in the sandbox environment'
 
-    for d in (data, data / 'processed', data / 'unprocessed', data / 'out'):
+    for d in (data, data / 'processed', root / 'unprocessed', root / 'out'):
         d.mkdir(parents=True, exist_ok=True)
 
     yield {"root": root, "data": data, "db": config.DB, "processed": config.PROCESSED_AUDIO_DIR,
