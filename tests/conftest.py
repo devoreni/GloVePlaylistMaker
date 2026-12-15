@@ -14,6 +14,8 @@ def isolated_app_dirs(tmp_path, monkeypatch):
     monkeypatch.setattr(config, 'DB', data / 'sen.db')
     monkeypatch.setattr(config, 'UNPROCESSED_AUDIO_DIR', root / 'unprocessed')
     monkeypatch.setattr(config, 'AUDIO_OUT_DIR', root / 'out')
+    monkeypatch.setattr(config, 'NOTES', root / 'my_notes.txt')
+    monkeypatch.setattr(config, 'HELP', root / 'MP3_help.pdf')
 
     assert str(tmp_path) in str(config.DB), f'config.DB is not in the sandbox environment'
 

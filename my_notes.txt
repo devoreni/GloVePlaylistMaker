@@ -1,0 +1,5 @@
+Use this to keep track of all your notes relating to your playlist!
+
+ex.
+happy songs: happy, -120
+sad songs: sad, -145

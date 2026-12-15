@@ -8,13 +8,12 @@ from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QSlider, QSpinBox, QCheckBox, QFrame,
     QTableWidget, QTableWidgetItem, QHeaderView, QLineEdit,
-    QMessageBox, QSizePolicy, QAbstractItemView,
+    QMessageBox, QSizePolicy, QAbstractItemView, QToolButton
 )
-from PyQt6.QtCore import Qt, QTimer, QSize, pyqtSignal
-from PyQt6.QtGui import QPainter, QColor, QFont, QPen
+from PyQt6.QtCore import Qt, QTimer, QSize, pyqtSignal, QUrl
+from PyQt6.QtGui import QPainter, QColor, QFont, QPen, QIcon, QDesktopServices
 
 import pygame
-from mutagen.mp3 import MP3
 
 from src import validate_db, audio_processing, config, playlist_funcs, operations
 
@@ -153,6 +152,9 @@ class MP3PlayerWindow(QMainWindow):
         root.setContentsMargins(10, 10, 10, 10)
         root.setSpacing(8)
 
+        # ── Row 0: notes / help icons ─────────────────────────────────
+        root.addLayout(self._build_icon_bar())
+
         # ── Row 1: playback (left) + playlist panel (right) ──────────
         top_row = QHBoxLayout()
         top_row.setSpacing(8)
@@ -165,6 +167,60 @@ class MP3PlayerWindow(QMainWindow):
 
         # ── Row 3: song selector (full width, scrollable) ─────────────
         root.addWidget(self._build_song_selector(), stretch=1)
+
+    # ── Icon bar (notes + help) ────────────────────────────────────── #
+
+    def _build_icon_bar(self) -> QHBoxLayout:
+        bar = QHBoxLayout()
+        bar.setContentsMargins(0, 0, 0, 0)
+        bar.setSpacing(4)
+
+        btn_notes = self._make_icon_button(
+            config.ASSETS_DIR / "pencil.png", "MP3 notes", self._open_notes
+        )
+        btn_help = self._make_icon_button(
+            config.ASSETS_DIR / "question_mark.png", "Application Help", self._open_help
+        )
+        bar.addWidget(btn_notes)
+        bar.addWidget(btn_help)
+        bar.addStretch()
+        return bar
+
+    @staticmethod
+    def _make_icon_button(icon_path: Path, tooltip: str, slot) -> QToolButton:
+        btn = QToolButton()
+        btn.setIcon(QIcon(str(icon_path)))
+        btn.setIconSize(QSize(16, 16))
+        btn.setToolTip(tooltip)
+        btn.setAutoRaise(True)  # flat until hovered
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.clicked.connect(slot)
+        return btn
+
+    def _open_notes(self) -> None:
+        """Open my_notes.txt in the user's default text editor."""
+        try:
+            config.NOTES.touch(exist_ok=True)  # create it if it doesn't exist yet
+        except OSError as e:
+            QMessageBox.warning(self, "Notes", f"Could not create the notes file:\n{e}")
+            return
+        self._open_with_default_app(config.NOTES, "notes")
+
+    def _open_help(self) -> None:
+        """Open MP3_help.pdf in the user's default PDF viewer."""
+        if not config.HELP.is_file():
+            QMessageBox.warning(self, "Help", f"Help file not found:\n{config.HELP}")
+            return
+        self._open_with_default_app(config.HELP, "help")
+
+    def _open_with_default_app(self, path: Path, what: str) -> None:
+        # QDesktopServices hands the file to the OS's registered handler
+        # (Windows/macOS/Linux), so no platform-specific code is needed.
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+            QMessageBox.warning(
+                self, "Cannot Open",
+                f"No default application could open the {what} file:\n{path}",
+            )
 
     # ── Playback panel ─────────────────────────────────────────────── #
 
@@ -213,7 +269,7 @@ class MP3PlayerWindow(QMainWindow):
         btn_row.addSpacing(16)
 
         # ▶/⏸  Play / Pause (large circle)
-        self.btn_play_pause = QPushButton("⏸")
+        self.btn_play_pause = QPushButton("⏯")
         self.btn_play_pause.setFixedSize(76, 76)
         self.btn_play_pause.setStyleSheet(_CIRCLE_BTN_STYLE)
         self.btn_play_pause.clicked.connect(playlist_funcs.pause_or_play)

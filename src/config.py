@@ -11,3 +11,7 @@ AUDIO_OUT_DIR = Path(project_root) / 'out'
 DATA = Path(project_root) / 'Program Files'
 PROCESSED_AUDIO_DIR = DATA / 'processed'
 DB = DATA / 'sen.db'
+
+ASSETS_DIR = Path(project_root) / 'assets'
+NOTES = Path(project_root) / 'my_notes.txt'
+HELP = Path(project_root) / 'MP3_help.pdf'
