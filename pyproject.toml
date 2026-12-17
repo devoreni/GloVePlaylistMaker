@@ -32,3 +32,9 @@ dev = [
     "pytest>=9.0.3",
     "pytest-mock>=3.15.1",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+markers = [
+    "fuzz: long-running GUI fuzz test; only runs when you point pytest at the fuzz folder",
+]

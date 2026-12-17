@@ -5,5 +5,6 @@
 /unprocessed/*.mp3
 /Program Files
 /out/*
+/tests/fuzz/fuzz_results.txt
 
 temp.py
