@@ -6,5 +6,6 @@
 /Program Files
 /out/*
 /tests/fuzz/fuzz_results.txt
+/tests/fuzz/fuzz_hang.txt
 
 temp.py
