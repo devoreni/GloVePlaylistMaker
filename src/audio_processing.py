@@ -4,6 +4,7 @@ import os
 from mutagen import File
 import torch
 import torchaudio.transforms as T
+import torch.nn.functional as F
 import numpy as np
 from pydub import AudioSegment
 from src import config
@@ -58,6 +59,8 @@ def generate_mel_spectrogram(path: str | Path) -> tuple[torch.Tensor, torch.Tens
     # Load audio
     target_sr = 16000
     waveform, sr = load_audio(path)
+    n_fft = 2048
+    min_len = n_fft // 2 + 1
 
     if sr != target_sr:
         resampler = T.Resample(orig_freq=sr, new_freq=target_sr)
@@ -65,12 +68,14 @@ def generate_mel_spectrogram(path: str | Path) -> tuple[torch.Tensor, torch.Tens
 
     mel_spectrogram = T.MelSpectrogram(
         sample_rate=target_sr,
-        n_fft=2048,
+        n_fft=n_fft,
         hop_length=512,
         n_mels=128,
     )
     to_db = T.AmplitudeToDB()  # convert power values to decibels for visualization
-
+    if (current_len := waveform.shape[-1]) < min_len:
+        pad = min_len - current_len
+        waveform = F.pad(waveform, (0, pad), 'constant', 0.0)
     mel_spec = mel_spectrogram(waveform)
     mel_spec_db = to_db(mel_spec)
 
@@ -81,9 +86,10 @@ def process_audio(path: str | Path, conn: sqlite3.Connection) -> tuple[bool, str
     audio_info = get_audio_metadata(path)
     mel_spec, _, _ = generate_mel_spectrogram(path)
     matrix = np.transpose(mel_spec.numpy()[0])
+    max_components = min(matrix.shape[0], 16)
 
     gm = BayesianGaussianMixture(
-        n_components=16,      # upper bound, not a target
+        n_components=max_components,      # upper bound, not a target
         covariance_type='diag',
         random_state=0,
         n_init=3,

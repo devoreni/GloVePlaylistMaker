@@ -283,7 +283,7 @@ class Fuzzer:
                         10 if not window_open else 0,
                         1 if window_open else 0,
                         85 if window_open else 0,
-                        10 if self.file_deletion else 0,
+                        1 if self.file_deletion else 0,
                         10,
                     ],
                 )[0]

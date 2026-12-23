@@ -1,8 +1,12 @@
 import os
+import shutil
 import sys
 import sqlite3
 import threading
 from pathlib import Path
+
+import mutagen.mp3
+from mutagen.mp3 import MP3
 
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
@@ -110,8 +114,16 @@ class MP3PlayerWindow(QMainWindow):
             for audio_file in config.UNPROCESSED_AUDIO_DIR.iterdir():
                 if audio_file.is_file() and audio_file.suffix == ".mp3":
                     found_any = True
-                    result = audio_processing.process_audio(audio_file, thread_conn)
-                    self._processing_update.emit(result[1])  # thread-safe
+                    try:
+                        if MP3(audio_file).info.length < 1:
+                            self._processing_update.emit(f'{Path(audio_file).name} is too short. Audio files must be a minimum of 1 second.')
+                            operations.move_song_out(audio_file)
+                            continue
+                        result = audio_processing.process_audio(audio_file, thread_conn)
+                        self._processing_update.emit(result[1])  # thread-safe
+                    except mutagen.mp3.HeaderNotFoundError:
+                        operations.move_song_out(audio_file)
+                        self._processing_update.emit(f'{audio_file.name} is corrupted and has been moved out (not processed)')
             if not found_any:
                 self._processing_update.emit("")
         finally:
@@ -557,7 +569,7 @@ class MP3PlayerWindow(QMainWindow):
         if ans == QMessageBox.StandardButton.Yes:
             row = self._conn.execute("SELECT path FROM tracks WHERE id = ?", (song_id,)).fetchone()
             if row:
-                operations.move_song_out(row[0])
+                operations.move_song_out(config.PROCESSED_AUDIO_DIR / row[0])
             self._conn.execute("DELETE FROM tracks WHERE id = ?", (song_id,))
             self._conn.commit()
             self._reload_songs()
