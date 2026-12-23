@@ -121,7 +121,7 @@ class MP3PlayerWindow(QMainWindow):
                             continue
                         result = audio_processing.process_audio(audio_file, thread_conn)
                         self._processing_update.emit(result[1])  # thread-safe
-                    except mutagen.mp3.HeaderNotFoundError:
+                    except Exception as e:
                         operations.move_song_out(audio_file)
                         self._processing_update.emit(f'{audio_file.name} is corrupted and has been moved out (not processed)')
             if not found_any:
@@ -503,19 +503,22 @@ class MP3PlayerWindow(QMainWindow):
         title_q  = title_text.text()  if title_text  else ""
         artist_q = artist_text.text() if artist_text else ""
 
-        cur = self._conn.cursor()
-        rows = cur.execute(
-            "SELECT id, title, artist FROM tracks "
-            "WHERE title LIKE ? AND artist LIKE ?",
-            (f"%{title_q}%", f"%{artist_q}%"),
-        ).fetchall()
+        try:
+            cur = self._conn.cursor()
+            rows = cur.execute(
+                "SELECT id, title, artist FROM tracks "
+                "WHERE title LIKE ? AND artist LIKE ?",
+                (f"%{title_q}%", f"%{artist_q}%"),
+            ).fetchall()
+        except sqlite3.ProgrammingError:
+            return None
 
         self.tbl_songs.setRowCount(0)
         for song_id, title, artist in rows:
             r = self.tbl_songs.rowCount()
             self.tbl_songs.insertRow(r)
 
-            # Select button (cyan ➕)
+            # Select button (cyan +)
             btn_sel = QPushButton("+")
             btn_sel.setStyleSheet(_SEL_BTN_STYLE)
             btn_sel.setToolTip("Select as playlist seed")

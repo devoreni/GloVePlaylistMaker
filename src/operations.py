@@ -9,7 +9,6 @@ def move_song_out(song_path: str) -> bool:
     if not Path(song_path).exists():
         return False
     for i in range(30):
-        print(i)
         filename = f'{Path(song_path).stem}{'' if i == 0 else f'({i})'}.mp3'
         if Path(config.AUDIO_OUT_DIR / filename).exists():
             continue
