@@ -14,8 +14,9 @@ class TestAudioProcessing:
         # Set up test
         global samples_directory
         for x in samples_directory.glob('*.mp3'):
-            shutil.copy2(x, config.UNPROCESSED_AUDIO_DIR)
-        assert len(list(config.UNPROCESSED_AUDIO_DIR.glob('*.mp3'))) == 10
+            if x.stem not in ['broken_corrupt1']:
+                shutil.copy2(x, config.UNPROCESSED_AUDIO_DIR)
+        assert len(list(config.UNPROCESSED_AUDIO_DIR.glob('*.mp3'))) == len(list(samples_directory.glob('*.mp3'))) - 1
 
 
         conn = validate_db.get_connection(config.DB)
@@ -32,7 +33,7 @@ class TestAudioProcessing:
         assert 'Track already Exists' in msg
         assert not (samples_directory / 'reused 1.mp3').exists()
 
-        assert conn.execute("select count(*) from tracks").fetchone()[0] == 10
+        assert conn.execute("select count(*) from tracks").fetchone()[0] == len(list(samples_directory.glob('*.mp3'))) - 1
         conn.close()
 
 class TestOperations:
@@ -72,7 +73,7 @@ class TestOperations:
         assert not (config.AUDIO_OUT_DIR / sample_name).exists()
 
         # call move_song_out
-        operations.move_song_out(sample_name)
+        operations.move_song_out(config.PROCESSED_AUDIO_DIR / sample_name)
 
         # check that the sample has been moved from processed to out
         assert not (config.PROCESSED_AUDIO_DIR / sample_name).exists()

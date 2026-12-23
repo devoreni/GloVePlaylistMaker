@@ -6,6 +6,8 @@ import shutil
 def move_song_out(song_path: str) -> bool:
     if not config.AUDIO_OUT_DIR.exists():
         config.AUDIO_OUT_DIR.mkdir()
+    if not Path(song_path).exists():
+        return False
     for i in range(30):
         print(i)
         filename = f'{Path(song_path).stem}{'' if i == 0 else f'({i})'}.mp3'

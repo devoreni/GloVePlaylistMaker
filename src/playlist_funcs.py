@@ -223,7 +223,10 @@ def start_playlist(song_id: int, log_likelihood: int, replay_time: int = 60, shu
     while not (Path(config.PROCESSED_AUDIO_DIR) / (check_song := (
                 unplayed_songs.pop(random.randint(0, len(unplayed_songs) - 1) if shuffle else -1)))[0][4]
                 ).exists():
-        print('Bad')
+        if verbose:
+            print('Bad')
+        if not unplayed_songs:
+            return None
         pass
     current_song = check_song
     _update_current_song_info(current_song[0])
