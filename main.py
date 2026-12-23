@@ -36,6 +36,7 @@ class SongProgressBar(QWidget):
         self.setFixedHeight(22)
         self.setMinimumWidth(120)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self._closing = threading.Event()
 
     def set_progress(self, value: float) -> None:
         self._progress = max(0.0, min(1.0, float(value)))
@@ -112,6 +113,8 @@ class MP3PlayerWindow(QMainWindow):
         found_any = False
         try:
             for audio_file in config.UNPROCESSED_AUDIO_DIR.iterdir():
+                if self._closing.is_set():
+                    break
                 if audio_file.is_file() and audio_file.suffix == ".mp3":
                     found_any = True
                     try:
@@ -131,6 +134,8 @@ class MP3PlayerWindow(QMainWindow):
 
     def _on_processing_update(self, message: str) -> None:
         """Slot — always called on the main thread by Qt's signal machinery."""
+        if self._closing.is_set():
+            return
         if message:
             self.lbl_status.setText(message)
         else:
@@ -668,6 +673,7 @@ class MP3PlayerWindow(QMainWindow):
     # ------------------------------------------------------------------ #
 
     def closeEvent(self, event) -> None:
+        self._closing.set()
         if self._playlist_thread and self._playlist_thread.is_alive():
             playlist_funcs.stop_playback()
         if self._conn:

@@ -164,6 +164,8 @@ class Fuzzer:
                 target = self.rng.choice(files)
                 os.remove(target)
             return str(target), True, ''
+        except PermissionError:
+            return str(target), False, 'Windows blocked file deletion'
         except Exception as e:
             return str(target) if target is not None else '', False, f'{type(e).__name__}: {e}'
 
