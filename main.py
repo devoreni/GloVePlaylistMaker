@@ -36,7 +36,6 @@ class SongProgressBar(QWidget):
         self.setFixedHeight(22)
         self.setMinimumWidth(120)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._closing = threading.Event()
 
     def set_progress(self, value: float) -> None:
         self._progress = max(0.0, min(1.0, float(value)))
@@ -90,6 +89,8 @@ class MP3PlayerWindow(QMainWindow):
         self._build_ui()
         self._init_db()
         self._start_timers()
+
+        self._closing = threading.Event()
 
     # ------------------------------------------------------------------ #
     #  Initialisation                                                    #
