@@ -252,7 +252,6 @@ class Fuzzer:
             old_qt_handler = qInstallMessageHandler(_qt_handler)
 
             fuzzer = self
-            tmp_root = Path(tempfile.gettempdir()).resolve()
 
             class _FakeDesktopServices:
                 @staticmethod
